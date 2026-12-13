@@ -5,6 +5,7 @@ import {
   CLIENT_HEADER,
   DEFAULT_EXPIRES_MS,
   ICON,
+  NPM,
   PROVIDER,
   PROVIDER_NAME,
   UPSTREAM_BASE,
@@ -72,6 +73,16 @@ export const DevEcoAuthPlugin = async ({ client } = {}, options = {}) => {
   }
 
   return {
+    config: async (cfg) => {
+      cfg.provider ??= {}
+      cfg.provider[PROVIDER] ??= {
+        name: PROVIDER_NAME,
+        npm: NPM,
+        api: UPSTREAM_BASE,
+        models: buildStaticModels(),
+      }
+    },
+
     auth: {
       provider: PROVIDER,
       name: PROVIDER_NAME,
@@ -83,8 +94,9 @@ export const DevEcoAuthPlugin = async ({ client } = {}, options = {}) => {
           label: "自动导入本机 DevEco Code 登录态（零配置，自动刷新）",
           authorize: async () => ({
             url: "",
-            instructions: "自动读取并解密本机 DevEco Code CLI 登录凭证（无需外部桥接进程）。",
+            instructions: "正在自动读取并解密本机 DevEco Code CLI 登录凭证（不会打开浏览器）。",
             method: "auto",
+            opened: true,
             callback: async () => {
               let local
               try {
