@@ -1,6 +1,6 @@
 # magpie-deveco-auth
 
-Huawei **DevEco Code** (CodeGenie) native provider plugin for [Magpie](https://github.com/sabercomo/magpie).
+Huawei **DevEco Code** (CodeGenie) native provider plugin for [Magpie](https://github.com/yetone/magpie).
 
 No external bridge server, no local port, no startup scripts — Magpie loads this plugin directly and decrypts your local DevEco Code OAuth session on demand.
 

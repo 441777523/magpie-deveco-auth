@@ -1,6 +1,6 @@
 {
   "name": "magpie-deveco-auth",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Huawei DevEco Code (CodeGenie) provider plugin for magpie: zero-config local OAuth token decryption, automatic token refresh, stream/non-stream routing, and manual Bearer token sign-in.",
   "type": "module",
   "main": "./index.mjs",
