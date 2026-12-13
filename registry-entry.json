@@ -1,0 +1,11 @@
+{
+  "package": "magpie-deveco-auth",
+  "name": "DevEco Code",
+  "providers": [
+    "deveco"
+  ],
+  "summary": {
+    "en": "Huawei DevEco Code provider plugin for magpie: zero-config local OAuth decryption, automatic token refresh, and DeepSeek / GLM / Qwen models.",
+    "zh": "magpie 里的华为 DevEco Code 供应商插件：自动读取并解密本机 DevEco Code OAuth 登录态，支持到期自动刷新与流式/非流式路由。"
+  }
+}
