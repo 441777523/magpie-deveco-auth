@@ -11,7 +11,7 @@ import {
   UPSTREAM_BASE,
   USER_AGENT,
 } from "./src/constants.mjs"
-import { readLocalDevecoToken } from "./src/local.mjs"
+import { readLocalDevecoToken, readLocalDevecoTokenAsync } from "./src/local.mjs"
 
 function jsonResponse(status, obj, extraHeaders = {}) {
   return new Response(JSON.stringify(obj), {
@@ -52,18 +52,18 @@ export const DevEcoAuthPlugin = async ({ client } = {}, options = {}) => {
     } catch {}
   }
 
-  const resolveActiveToken = (auth, forceRefresh = false) => {
+  const resolveActiveToken = async (auth, forceRefresh = false) => {
     const isLocal = auth?.refresh === "local" || auth?.metadata?.mode === "local"
     if (isLocal) {
       let local = null
       try {
-        local = readLocalDevecoToken({ ...localOverrides, tryRefresh: forceRefresh })
+        local = await readLocalDevecoTokenAsync({ ...localOverrides, tryRefresh: forceRefresh, force: forceRefresh })
       } catch (e) {
         log(`readLocalDevecoToken error: ${e?.message ?? e}`, "warn")
       }
       if (local && !forceRefresh && local.expires && Date.now() > local.expires - 60_000) {
         try {
-          local = readLocalDevecoToken({ ...localOverrides, tryRefresh: true }) || local
+          local = (await readLocalDevecoTokenAsync({ ...localOverrides, tryRefresh: true, force: true })) || local
         } catch {}
       }
       if (local?.token) return local.token
@@ -170,7 +170,7 @@ export const DevEcoAuthPlugin = async ({ client } = {}, options = {}) => {
           apiKey: "deveco-managed",
           async fetch(input, init) {
             const freshAuth = await getAuth()
-            const token = resolveActiveToken(freshAuth, false)
+            const token = await resolveActiveToken(freshAuth, false)
             if (!token) {
               return jsonResponse(
                 401,
@@ -221,10 +221,15 @@ export const DevEcoAuthPlugin = async ({ client } = {}, options = {}) => {
             try {
               let upstreamRes = await doRequest(token)
               if (upstreamRes.status === 401 && freshAuth?.refresh === "local") {
-                const refreshed = resolveActiveToken(freshAuth, true)
+                const refreshed = await resolveActiveToken(freshAuth, true)
                 if (refreshed && refreshed !== token) {
                   upstreamRes = await doRequest(refreshed)
                 }
+              }
+              if (upstreamRes.status === 401) {
+                const headers = new Headers(upstreamRes.headers)
+                headers.set("X-Magpie-Sign-In", "expired")
+                return new Response(upstreamRes.body, { status: upstreamRes.status, statusText: upstreamRes.statusText, headers })
               }
               return upstreamRes
             } finally {

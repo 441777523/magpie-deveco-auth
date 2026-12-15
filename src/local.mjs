@@ -2,7 +2,11 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import crypto from "node:crypto"
-import { execFileSync } from "node:child_process"
+import { execFile, execFileSync } from "node:child_process"
+
+let refreshInFlight = null
+const tokenCache = new Map() // authFile -> { at, value }
+const TOKEN_CACHE_TTL_MS = 10_000
 
 export function decryptAesGcm(obj, key) {
   if (!obj || typeof obj !== "object") {
@@ -87,6 +91,40 @@ export function refreshLocalDevecoToken(overrides = {}) {
   } catch {
     return false
   }
+}
+
+export function refreshLocalDevecoTokenAsync(overrides = {}) {
+  if (refreshInFlight) return refreshInFlight
+  const bin = resolveDevecoBinary(overrides)
+  if (!bin) return Promise.resolve(false)
+  refreshInFlight = new Promise((resolve) => {
+    const isCmd = process.platform === "win32" && /\.cmd$/i.test(bin)
+    const cmd = isCmd ? process.env.ComSpec || "cmd.exe" : bin
+    const args = isCmd ? ["/d", "/s", "/c", `"${bin}" models deveco`] : ["models", "deveco"]
+    execFile(cmd, args, { timeout: 15_000, windowsHide: true }, (err) => {
+      resolve(!err)
+    })
+  }).finally(() => {
+    refreshInFlight = null
+  })
+  return refreshInFlight
+}
+
+export async function readLocalDevecoTokenAsync(options = {}) {
+  const { tryRefresh = false, force = false, ...overrides } = options
+  const paths = resolveDevecoPaths(overrides)
+  if (!tryRefresh && !force && paths?.authFile) {
+    const hit = tokenCache.get(paths.authFile)
+    if (hit && Date.now() - hit.at < TOKEN_CACHE_TTL_MS) return hit.value
+  }
+  if (tryRefresh) {
+    await refreshLocalDevecoTokenAsync(overrides)
+  }
+  const result = readLocalDevecoToken({ ...overrides, tryRefresh: false })
+  if (result && paths?.authFile) {
+    tokenCache.set(paths.authFile, { at: Date.now(), value: result })
+  }
+  return result
 }
 
 export function readLocalDevecoToken(options = {}) {
